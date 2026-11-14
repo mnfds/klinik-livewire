@@ -31,7 +31,7 @@ class Scanning extends Component
     // -3.3269130448397943, 114.61693185498646 KLINIK GATOT
     public $lokasiKerjaLat = -3.3269130448397943; // ganti dengan latitude kantor
     public $lokasiKerjaLng = 114.61693185498646; // ganti dengan longitude kantor
-    public $radiusMaksimal = 10; // dalam meter
+    public $radiusMaksimal = 30; // dalam meter
 
     public $userLat = null;
     public $userLng = null;
