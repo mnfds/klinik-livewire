@@ -42,7 +42,9 @@
             + Tambah Produk
         </button>
     </div>
-
+    <span x-show="obatEstetikaError" style="display: none" class="text-sm font-bold text-red-500">
+        MOHON LENGKAPI PRODUK ESTETIKA !!!
+    </span>
     <!-- List Produk -->
     <div class="space-y-4">
         <template x-for="(item, index) in produkItems" :key="index">
@@ -178,6 +180,16 @@ function obatEstetikaForm(
     existingLabels   = []
     ) {
     return {
+        obatEstetikaError: false,
+
+        init() {
+            window.addEventListener('obat-estetika-error', (e) => {
+                this.obatEstetikaError = !!e.detail.adaError;
+            });
+            window.addEventListener('before-submit', () => {
+                this.fullSyncToLivewire();
+            });
+        },
         produkItems: existingIds.length > 0
             ? existingIds.map((id, i) => ({
                 produk_id:    id,
@@ -246,11 +258,13 @@ function obatEstetikaForm(
 
         // aksi
         addproduk() {
+            this.obatEstetikaError = false;
             this.produkItems.push({ produk_id: '', nama_produk: '', harga: 0, search_label: '', jumlah_produk: 1, potongan: 0, diskon: 0, subtotal: 0 });
             this.fullSyncToLivewire();
         },
 
         removeProduk(index) {
+            this.obatEstetikaError = false;
             this.produkItems.splice(index, 1);
             this.reindexProduk();
             this.fullSyncToLivewire();
@@ -261,6 +275,7 @@ function obatEstetikaForm(
         },
 
         syncItemProduk(i) {
+            this.obatEstetikaError = false;
             let item = this.produkItems[i];
             let subtotal = this.calcSubtotal(item);
             item.subtotal = subtotal;

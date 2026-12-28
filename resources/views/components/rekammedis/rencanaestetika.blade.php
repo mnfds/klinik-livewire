@@ -41,6 +41,9 @@
             + Tambah Treatment
         </button>
     </div>
+    <span x-show="estetikaError" style="display: none" class="text-sm font-bold text-red-500">
+        MOHON LENGKAPI RENCANA TINDAKAN ESTETIKA !!!
+    </span>
 
     <!-- List Treatment -->
     <div class="space-y-4">
@@ -176,6 +179,16 @@
         existingLabels   = []
     ) {
         return {
+            estetikaError: false,
+
+            init() {
+                window.addEventListener('estetika-error', (e) => {
+                    this.estetikaError = !!e.detail.adaError;
+                });
+                window.addEventListener('before-submit', () => {
+                    this.fullSyncToLivewire();
+                });
+            },
             treatmentItems: existingIds.length > 0
                 ? existingIds.map((id, i) => ({
                     treatments_id:    id,
@@ -247,6 +260,7 @@
 
             // aksi
             addTreatment() {
+                this.estetikaError = false;
                 this.treatmentItems.push({ 
                     treatments_id: '', 
                     nama_treatment: '',
@@ -261,6 +275,7 @@
             },
 
             removeTreatment(index) {
+                this.estetikaError = false;
                 this.treatmentItems.splice(index, 1);
                 this.reindexTreatment();
                 this.fullSyncToLivewire();
@@ -271,6 +286,7 @@
             },
 
             syncItemTreatment(i) {
+                this.estetikaError = false;
                 let item = this.treatmentItems[i];
                 let subtotal = this.calcSubtotal(item);
                 item.subtotal = subtotal;

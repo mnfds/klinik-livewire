@@ -32,6 +32,8 @@ class Invoice extends Component
                 'rekammedis.rencanaBundlingRM.bundling.pelayananBundlingRM.pelayanan',
                 'rekammedis.rencanaBundlingRM.bundling.produkObatBundlingRM',
                 'rekammedis.rencanaBundlingRM.bundling.produkObatBundlingRM.produk',
+                'rekammedis.obatFinal.obatNonRacikanFinals.produk',
+                'rekammedis.obatFinal.obatRacikanFinals',
                 'riwayatTransaksi' => function ($query) {
                     $query->whereIn('jenis_item', ['produk_tambahan', 'barang_tambahan', 'surat_keterangan']);
                 },
@@ -49,6 +51,7 @@ class Invoice extends Component
             $treatments = $rm?->rencanaTreatmentRM ?? collect();
             $produks    = $rm?->rencanaProdukRM ?? collect();
             $bundlings    = $rm?->rencanaBundlingRM ?? collect();
+            $obatFinals = $rm?->obatFinal ?? collect();
             $itemTambahan = $data_transaksi->relationLoaded('riwayatTransaksi')
                 ? $data_transaksi->getRelation('riwayatTransaksi')
                 : collect();
@@ -186,15 +189,24 @@ class Invoice extends Component
                 $line();
 
                 foreach ($layanans as $item) {
-                    $subtotal = $item->subtotal ?? 0;
+                    $harga    = $item->pelayanan->harga_bersih ?? 0;
+                    $qty      = $item->jumlah_pelayanan ?? 1;
+                    $diskon   = $item->diskon ?? 0;
+                    $potongan = $item->potongan ?? 0;
+
+                    $subtotal = $harga * $qty;
+                    $subtotal -= $subtotal * $diskon / 100;
+                    $subtotal -= $potongan;
+                    $subtotal = max(0, $subtotal);
+
                     $grandTotal += $subtotal;
 
                     $printItem(
                         $item->pelayanan->nama_pelayanan ?? 'Layanan',
-                        $item->pelayanan->harga ?? 0,
-                        $item->jumlah ?? 1,
-                        $item->diskon ?? 0,
-                        $item->potongan ?? 0,
+                        $harga,
+                        $qty,
+                        $diskon,
+                        $potongan,
                         $subtotal
                     );
                 }
@@ -218,6 +230,65 @@ class Invoice extends Component
                         $item->potongan ?? 0,
                         $subtotal
                     );
+                }
+            }
+
+            /* ===== OBAT FINAL ===== */
+            $adaObat = $obatFinals->contains(
+                fn ($of) => $of->obatNonRacikanFinals->isNotEmpty()
+                        || $of->obatRacikanFinals->isNotEmpty()
+            );
+
+            if ($adaObat) {
+                $line();
+                $printer->text("OBAT\n");
+                $line();
+
+                foreach ($obatFinals as $obatFinal) {
+
+                    // Obat non racik
+                    foreach ($obatFinal->obatNonRacikanFinals as $item) {
+                        $subtotal = $item->total_obat ?? 0;
+                        $grandTotal += $subtotal;
+
+                        $printItem(
+                            $item->produk->nama_dagang ?? 'Obat',
+                            $item->harga_obat ?? 0,
+                            $item->jumlah_obat ?? 1,
+                            0,
+                            0,
+                            $subtotal
+                        );
+                    }
+
+                    // Obat racik
+                    foreach ($obatFinal->obatRacikanFinals as $item) {
+                        $subtotal = $item->total_racikan ?? 0;
+                        $qty      = $item->jumlah_racikan ?? 1;
+                        $grandTotal += $subtotal;
+
+                        $printItem(
+                            $item->nama_racikan ?? 'Racikan',
+                            $qty > 0 ? $subtotal / $qty : 0,
+                            $qty,
+                            0,
+                            0,
+                            $subtotal
+                        );
+                    }
+
+                    // Embalase & tuslah (hanya jika ada racikan, sama seperti di model)
+                    if ($obatFinal->obatRacikanFinals->isNotEmpty()) {
+                        if (($obatFinal->embalase ?? 0) > 0) {
+                            $grandTotal += $obatFinal->embalase;
+                            $printLR("Embalase", "= " . number_format($obatFinal->embalase));
+                        }
+
+                        if (($obatFinal->tuslah ?? 0) > 0) {
+                            $grandTotal += $obatFinal->tuslah;
+                            $printLR("Tuslah", "= " . number_format($obatFinal->tuslah));
+                        }
+                    }
                 }
             }
 

@@ -65,7 +65,7 @@
                                             {{-- Harga --}}
                                             <div class="text-sm text-base-content/70">
                                                 {{ $item->jumlah_pelayanan ?? 0 }} x 
-                                                Rp {{ number_format($item->pelayanan->harga_pelayanan ?? 0, 0, ',', '.') }}
+                                                Rp {{ number_format($item->pelayanan->harga_bersih ?? 0, 0, ',', '.') }}
                                             </div>
 
                                             {{-- Diskon, Potongan dan Subtotal --}}
@@ -90,7 +90,7 @@
                                                     <span class="text-base-content">Subtotal</span>
                                                     <span class="font-semibold text-base-content">
                                                         {{-- Rp {{ number_format($item->subtotal ?? 0, 0, ',', '.') }} --}}
-                                                        Rp {{ number_format($item->pelayanan->harga_pelayanan ?? 0, 0, ',', '.') }}
+                                                        Rp {{ number_format($item->pelayanan->harga_bersih ?? 0, 0, ',', '.') }}
                                                     </span>
                                                 </div>
                                             </div>
@@ -651,7 +651,7 @@
                                                 ?? '-';
 
                                             $harga = $item->subtotal
-                                                ?? $item->pelayanan->harga_pelayanan
+                                                ?? $item->pelayanan->harga_bersih
                                                 ?? $item->treatment->harga_treatment
                                                 ?? $item->produk->harga_jual
                                                 ?? $item->bundling->harga_bundling

@@ -4,6 +4,7 @@
         'jumlah_pelayanan' => [],
     ],
     'rencanaLayananLabels' => [],
+    'rencanaLayananHarga' => [],
     'layanandanbundling' => [
         'layanan' => [],
         'bundling' => [],
@@ -14,7 +15,8 @@
     x-data="layananForm(
         @js($rencanaLayanan['pelayanan_id']     ?? []),
         @js($rencanaLayanan['jumlah_pelayanan'] ?? []),
-        @js($rencanaLayananLabels               ?? [])
+        @js($rencanaLayananLabels               ?? []),
+        @js($rencanaLayananHarga                ?? [])
     )"
     x-init="init()"
 >
@@ -26,7 +28,9 @@
                 + Tambah Layanan
             </button>
         </div>
-
+        <span x-show="layananError" style="display: none" class="text-sm font-bold text-red-500">
+            MOHON LENGKAPI RENCANA TINDAKAN !!!
+        </span>
         <div class="mb-4 border p-4 rounded-lg bg-base-100">
             <div class="flex font-semibold mb-2">
                 <div class="flex-1">Pilih Layanan</div>
@@ -43,6 +47,7 @@
                             (l) => {
                                 item.pelayanan_id = l.id;
                                 item.search_label = l.nama;
+                                item.harga = l.harga; 
                                 syncItemLayanan(index);
                             }
                         )"
@@ -52,7 +57,7 @@
                             class="input input-bordered w-full"
                             placeholder="Cari Layanan..."
                             :value="search"
-                            @input.debounce.300ms="item.search_label = ''; search = $event.target.value; searchLayanan()"
+                            @input.debounce.300ms="item.search_label = ''; item.harga = null; search = $event.target.value; searchLayanan()"
                         >
 
                         <input type="hidden"
@@ -68,6 +73,7 @@
                                 <div class="px-3 py-2 hover:bg-gray-200 cursor-pointer"
                                     @click="selectLayanan(l)">
                                     <span x-text="l.nama"></span>
+                                    <span class="text-sm text-gray-500 whitespace-nowrap" x-text="formatRupiah(l.harga)"></span>
                                 </div>
                             </template>
                         </div>
@@ -77,6 +83,10 @@
                             x-model.number="item.jumlah_pelayanan"
                             @input="syncItemLayanan(index)"
                         >
+
+                        <div class="text-sm mt-1" x-show="item.pelayanan_id && item.harga !== null" style="display: none">
+                            Harga: <span class="font-semibold" x-text="formatRupiah(item.harga)"></span>
+                        </div>
                     </div>
 
                     {{-- ✅ Tombol hapus di luar child scope agar bisa akses removeLayanan --}}
@@ -88,49 +98,76 @@
                     </button>
                 </div>
             </template>
+
+            <div class="flex justify-between items-center border-t pt-3 mt-2 font-semibold">
+                <span>Total Estimasi</span>
+                <span class="text-lg" x-text="formatRupiah(totalHarga)"></span>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
+    function formatRupiah(n) {
+        if (n === null || n === undefined || n === '') return '';
+        return 'Rp ' + Number(n).toLocaleString('id-ID');
+    }
+
     function layananForm(
         existingIds    = [],
         existingJumlah = [],
-        existingLabels = []
+        existingLabels = [],
+        existingHarga = []
     ) {
         return {
+            layananError: false,
             layananItems: existingIds.length > 0
                 ? existingIds.map((id, i) => ({
                     uid:              Date.now() + i,
                     pelayanan_id:     id,
                     jumlah_pelayanan: existingJumlah[i] ?? 1,
                     search_label:     existingLabels[i] ?? '',
+                    harga:            null,
                 }))
-                : [{ uid: Date.now(), pelayanan_id: '', jumlah_pelayanan: 1, search_label: '' }],
+                : [{ uid: Date.now(), pelayanan_id: '', jumlah_pelayanan: 1, search_label: '', harga: null, }],
+           
+            get totalHarga() {
+                return this.layananItems.reduce((sum, item) => {
+                    return sum + (Number(item.harga) || 0) * (Number(item.jumlah_pelayanan) || 1);
+                }, 0);
+            },
 
             init() {
                 // ✅ Listener untuk sync sebelum submit
                 window.addEventListener('before-submit', () => {
                     this.fullSyncToLivewire();
                 });
+                // Tampilkan / sembunyikan pesan error dari validasi Livewire
+                window.addEventListener('layanan-error', (e) => {
+                    this.layananError = e.detail.adaError;
+                });
             },
 
             addLayanan() {
+                this.layananError = false;
                 this.layananItems.push({
                     uid:              Date.now() + Math.random(),
                     pelayanan_id:     '',
                     jumlah_pelayanan: 1,
                     search_label:     '',
+                    harga:            null,
                 });
                 this.fullSyncToLivewire();
             },
 
             removeLayanan(index) {
+                this.layananError = false;
                 this.layananItems.splice(index, 1);
                 this.fullSyncToLivewire();
             },
 
             syncItemLayanan(i) {
+                this.layananError = false;
                 this.fullSyncToLivewire();
             },
 

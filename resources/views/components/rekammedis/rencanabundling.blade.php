@@ -39,7 +39,9 @@
             + Tambah Bundling
         </button>
     </div>
-
+    <span x-show="bundlingError" style="display: none" class="text-sm font-bold text-red-500">
+        MOHON LENGKAPI BUNDLING !!!
+    </span>
     <!-- List Bundling -->
     <div class="space-y-4">
         <template x-for="(item, index) in bundlingItems" :key="index">
@@ -394,6 +396,16 @@
 <script>
     function bundlingForm() {
         return {
+            bundlingError: false,
+
+            init() {
+                window.addEventListener('bundling-error', (e) => {
+                    this.bundlingError = !!e.detail.adaError;
+                });
+                window.addEventListener('before-submit', () => {
+                    this.fullSyncToLivewire();
+                });
+            },
             // state — GANTI BAGIAN INI
             bundlingItems: (function() {
                 const rb     = @json($rencanaBundling);
@@ -528,6 +540,7 @@
             },
 
             addBundling() {
+                this.bundlingError = false;
                 this.bundlingItems.push({
                     bundling_id: '',
                     nama_bundling: '',
@@ -546,6 +559,7 @@
             },
 
             removeBundling(index) {
+                this.bundlingError = false;
                 this.bundlingItems.splice(index, 1);
                 this.reindexBundling();
                 this.fullSyncToLivewire();
@@ -556,6 +570,7 @@
             },
 
             syncItemBundling(i) {
+                this.bundlingError = false;
                 let item = this.bundlingItems[i];
                 let subtotal = this.calcSubtotal(item);
                 item.subtotal = subtotal;

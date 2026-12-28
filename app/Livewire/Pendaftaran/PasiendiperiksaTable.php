@@ -2,17 +2,18 @@
 
 namespace App\Livewire\Pendaftaran;
 
-use Illuminate\Support\Carbon;
 use App\Models\PasienTerdaftar;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use PowerComponents\LivewirePowerGrid\Button;
 use PowerComponents\LivewirePowerGrid\Column;
 use PowerComponents\LivewirePowerGrid\Facades\Filter;
-use PowerComponents\LivewirePowerGrid\PowerGridFields;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
-use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\Facades\Rule; 
+use PowerComponents\LivewirePowerGrid\PowerGridComponent;
+use PowerComponents\LivewirePowerGrid\PowerGridFields;
 
 final class PasiendiperiksaTable extends PowerGridComponent
 {
@@ -37,7 +38,7 @@ final class PasiendiperiksaTable extends PowerGridComponent
 
     public function datasource(): Builder
     {
-        return PasienTerdaftar::whereIn('status_terdaftar', ['konsultasi','keep','selesai'])
+        return PasienTerdaftar::whereIn('status_terdaftar', ['konsultasi','keep','pembayaran', 'lunas','selesai'])
             ->when(
                 $this->hasTanggalFilter(),
                 function ($q){
@@ -161,6 +162,12 @@ final class PasiendiperiksaTable extends PowerGridComponent
     {
         $diperiksaButton = [];
         
+        $diperiksaButton[] = Button::add('panggilpasien')
+            ->slot('<i class="fa-solid fa-phone"></i> ' . ($row->dipanggil_at ? 'Panggil Ulang' : 'Panggil'))
+            ->class('btn btn-success')
+            ->attributes(['title' => 'Memanggil Pasien'])
+            ->dispatch('panggilpasien', ['rowId' => $row->id]);
+
         Gate::allows('akses', 'Rekam Medis') && $diperiksaButton[] =
         Button::add('rekammedisbutton')
             ->slot('<i class="fa-solid fa-book-medical"></i> Rekam Medis')
@@ -236,6 +243,26 @@ final class PasiendiperiksaTable extends PowerGridComponent
             'type' => 'success',
             'message' => 'Data berhasil dihapus.',
         ]);
+    }
+
+    #[\Livewire\Attributes\On('panggilpasien')]
+    public function panggilPasien($rowId)
+    {
+        DB::transaction(function () use ($rowId) {
+            $pasien = PasienTerdaftar::lockForUpdate()->findOrFail($rowId);
+
+            if ($pasien->status_terdaftar !== 'konsultasi') {
+                return;
+            }
+
+            // Kosongkan panggilan pasien lain di poli yang sama
+            PasienTerdaftar::where('poli_id', $pasien->poli_id)
+                ->where('id', '!=', $pasien->id)
+                ->whereNotNull('dipanggil_at')
+                ->update(['dipanggil_at' => null]);
+
+            $pasien->update(['dipanggil_at' => now()]);
+        });
     }
 
     public function actionRules($row): array

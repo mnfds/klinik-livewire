@@ -2,60 +2,67 @@
 
 namespace App\Livewire\Rekammedis;
 
+use App\Models\BahanRacikanFinal;
+use App\Models\Bundling;
+use App\Models\DataEstetikaRM;
+use App\Models\DataKesehatan;
+use App\Models\DataKesehatanRM;
+use App\Models\DiagnosaRM;
 use App\Models\Icd;
 use App\Models\IcdRM;
-use App\Models\KfaObat;
-use Livewire\Component;
-use App\Models\Bundling;
-use App\Models\Pelayanan;
-use App\Models\Treatment;
-use App\Models\DiagnosaRM;
 use App\Models\KajianAwal;
-use App\Models\RekamMedis;
-use Illuminate\Support\Str;
-use App\Models\TandaVitalRM;
+use App\Models\KfaObat;
+use App\Models\Kolestrol;
 use App\Models\KolestrolRM;
-use App\Models\ObatRacikanRM;
-use App\Models\ProdukDanObat;
-use App\Models\DataEstetikaRM;
-use Illuminate\Support\Carbon;
-use App\Models\DataKesehatanRM;
-use App\Models\PasienTerdaftar;
-use App\Models\RencanaProdukRM;
+use App\Models\ObatFinal;
 use App\Models\ObatNonRacikanRM;
-use App\Models\RencanaLayananRM;
-use App\Services\StoreCondition;
-use App\Services\StoreObatRacik;
-use App\Services\StoreVitalSign;
-use App\Services\StoreAlergiObat;
+use App\Models\ObatRacikanRM;
+use App\Models\PasienTerdaftar;
+use App\Models\Pelayanan;
+use App\Models\PelayananBundlingRM;
+use App\Models\PelayananBundlingUsage;
+use App\Models\PemeriksaanFisik;
 use App\Models\PemeriksaanFisikRM;
 use App\Models\PemeriksaanKulitRM;
-use App\Models\RencanaTreatmentRM;
-use Illuminate\Support\Facades\DB;
-use Livewire\Volt\Compilers\Mount;
-use App\Models\PelayananBundlingRM;
 use App\Models\ProdukBundlingUsage;
-use App\Models\RencananaBundlingRM;
-use App\Models\TreatmentBundlingRM;
-use App\Services\StoreKeluhanUtama;
-use App\Services\StoreObatNonRacik;
-use Illuminate\Support\Facades\Log;
+use App\Models\ProdukDanObat;
 use App\Models\ProdukObatBundlingRM;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use App\Services\StoreObatDikonsumsi;
-use App\Models\PelayananBundlingUsage;
+use App\Models\RekamMedis;
+use App\Models\RencanaLayananRM;
+use App\Models\RencananaBundlingRM;
+use App\Models\RencanaProdukRM;
+use App\Models\RencanaTreatmentRM;
+use App\Models\TandaVital;
+use App\Models\TandaVitalRM;
+use App\Models\Treatment;
+use App\Models\TreatmentBundlingRM;
 use App\Models\TreatmentBundlingUsage;
-use App\Services\StoreRiwayatPenyakit;
-use App\Services\StoreKonselingService;
-use App\Services\StorePemeriksaanFisik;
-use App\Services\StoreTingkatKesadaran;
 use App\Services\PutInProgressEncounter;
-use App\Services\StoreIntruksiObatRacik;
-use App\Services\StoreKonselingProcedure;
+use App\Services\StoreAlergiObat;
+use App\Services\StoreCondition;
 use App\Services\StoreIntruksiObatNonRacik;
-use Illuminate\Validation\ValidationException;
+use App\Services\StoreIntruksiObatRacik;
+use App\Services\StoreKeluhanUtama;
+use App\Services\StoreKonselingProcedure;
+use App\Services\StoreKonselingService;
+use App\Services\StoreObatDikonsumsi;
+use App\Services\StoreObatNonRacik;
+use App\Services\StoreObatRacik;
+use App\Services\StorePemeriksaanFisik;
+use App\Services\StoreRiwayatPenyakit;
+use App\Services\StoreTingkatKesadaran;
+use App\Services\StoreVitalSign;
 use App\View\Components\rekammedis\rencanalayanan;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Component;
+use Livewire\Volt\Compilers\Mount;
+use RuntimeException;
 
 class Create extends Component
 {    
@@ -317,6 +324,13 @@ class Create extends Component
         }
     }
 
+    protected function resetPlanErrors(): void
+    {
+        foreach (['layanan', 'estetika', 'obat-estetika', 'bundling', 'obat-non-racikan', 'racikan'] as $name) {
+            $this->dispatch($name . '-error', adaError: false, keys: []);
+        }
+    }
+
     public function mount($pasien_terdaftar_id = null)
     {
         $this->nama_dokter = Auth::user()->dokter->nama_dokter ?? '-';
@@ -436,11 +450,124 @@ class Create extends Component
         if (collect($this->icd10)->flatten(1)->count() === 0) {
             $rules['icd10'] = 'required';
         }
-        if (in_array('pemeriksaan-fisik', $this->selected_forms_objective)) {
-            $rules['pemeriksaan_fisik.tinggi_badan'] = 'required';
-            $rules['pemeriksaan_fisik.berat_badan'] = 'required';
+        // if (in_array('data_kesehatan', $this->selected_forms_subjective)) {
+        //     $rules['data_kesehatan.status_perokok'] = 'required';
+        //     $rules['data_kesehatan.riwayat_penyakit'] = 'required|string|max:1000';
+        //     $rules['data_kesehatan.riwayat_alergi_obat'] = 'required|string|max:1000';
+        //     $rules['data_kesehatan.obat_dikonsumsi'] = 'required|string|max:1000';
+        //     $rules['data_kesehatan.riwayat_alergi_lainnya'] = 'nullable|string|max:1000';
+        // }
+        // if (in_array('pemeriksaan-fisik', $this->selected_forms_objective)) {
+        //     $rules['pemeriksaan_fisik.tinggi_badan'] = 'required';
+        //     $rules['pemeriksaan_fisik.berat_badan'] = 'required';
+        // }
+        // Rencana layanan
+        if (in_array('rencana-layanan', $this->selected_forms_plan)) {
+            $rules['rencana_layanan.pelayanan_id'] = 'required|array|min:1';
+            $rules['rencana_layanan.pelayanan_id.*'] = 'required';
         }
-        $this->validate($rules);
+        // Rencana estetika (treatment)
+        if (in_array('rencana-estetika', $this->selected_forms_plan)) {
+            $rules['rencana_estetika.treatments_id'] = 'required|array|min:1';
+            $rules['rencana_estetika.treatments_id.*'] = 'required';
+            $rules['rencana_estetika.jumlah_treatment.*'] = 'required|integer|min:1';
+            $rules['rencana_estetika.potongan.*'] = 'nullable|numeric|min:0';
+            $rules['rencana_estetika.diskon.*'] = 'nullable|numeric|min:0|max:100';
+        }
+        // Obat / produk estetika
+        if (in_array('obat-estetika', $this->selected_forms_plan)) {
+            $rules['obat_estetika.produk_id'] = 'required|array|min:1';
+            $rules['obat_estetika.produk_id.*'] = 'required';
+            $rules['obat_estetika.jumlah_produk.*'] = 'required|integer|min:1';
+            $rules['obat_estetika.potongan.*'] = 'nullable|numeric|min:0';
+            $rules['obat_estetika.diskon.*'] = 'nullable|numeric|min:0|max:100';
+        }
+        // Bundling
+        if (in_array('rencana-bundling', $this->selected_forms_plan)) {
+            $rules['rencana_bundling.bundling_id'] = 'required|array|min:1';
+            $rules['rencana_bundling.bundling_id.*'] = 'required';
+            $rules['rencana_bundling.jumlah_bundling.*'] = 'required|integer|min:1';
+            $rules['rencana_bundling.potongan.*'] = 'nullable|numeric|min:0';
+            $rules['rencana_bundling.diskon.*'] = 'nullable|numeric|min:0|max:100';
+        }
+        // Obat non racikan
+        if (in_array('obat-non-racikan', $this->selected_forms_plan)) {
+            $rules['obat_non_racikan.nama_obat_non_racikan'] = 'required|array|min:1';
+            $rules['obat_non_racikan.nama_obat_non_racikan.*'] = 'required';
+            $rules['obat_non_racikan.jumlah_obat_non_racikan.*'] = 'required|numeric|min:1';
+            $rules['obat_non_racikan.satuan_obat_non_racikan.*'] = 'required';
+            $rules['obat_non_racikan.dosis_obat_non_racikan.*'] = 'required';
+            $rules['obat_non_racikan.hari_obat_non_racikan.*'] = 'required|integer|min:1';
+            $rules['obat_non_racikan.aturan_pakai_obat_non_racikan.*'] = 'required';
+        }
+        // Racikan
+        if (in_array('obat-racikan', $this->selected_forms_plan)) {
+            $rules['racikanItems'] = 'required|array|min:1';
+            $rules['racikanItems.*.nama_racikan'] = 'required|string';
+            $rules['racikanItems.*.jumlah_racikan'] = 'required|numeric|min:1';
+            $rules['racikanItems.*.satuan_racikan'] = 'required';
+            $rules['racikanItems.*.dosis_obat_racikan'] = 'required';
+            $rules['racikanItems.*.hari_obat_racikan'] = 'required|integer|min:1';
+            $rules['racikanItems.*.aturan_pakai_racikan'] = 'required';
+            $rules['racikanItems.*.metode_racikan'] = 'required';
+
+            $rules['racikanItems.*.bahan'] = 'required|array|min:1';
+            $rules['racikanItems.*.bahan.*.nama_obat_racikan'] = 'required';
+            $rules['racikanItems.*.bahan.*.jumlah_obat_racikan'] = 'required|numeric|min:1';
+            $rules['racikanItems.*.bahan.*.satuan_obat_racikan'] = 'required';
+        }
+        try {
+            $this->validate($rules);
+        } catch (ValidationException $e) {
+            $keys = array_keys($e->validator->errors()->toArray());
+
+            // petakan field yang error ke nama tab
+            $tabMap = [
+                'Subjective' => ['keluhan_utama', 'data_kesehatan', 'data_estetika'],
+                'Objective'  => ['tingkat_kesadaran', 'tanda_vital', 'kolestrol', 'pemeriksaan_fisik', 'pemeriksaan_estetika'],
+                'Assessment' => ['icd10', 'diagnosa'],
+                'Plan'       => ['rencana_layanan', 'rencana_estetika', 'rencana_bundling', 'obat_estetika', 'obat_non_racikan', 'racikanItems', 'layananTerpilih'],
+            ];
+
+            $tabError = [];
+            foreach ($tabMap as $tab => $prefixes) {
+                foreach ($keys as $key) {
+                    if (Str::startsWith($key, $prefixes)) {
+                        $tabError[] = $tab;
+                        break;
+                    }
+                }
+            }
+
+            $this->dispatch('toast', [
+                'type' => 'error',
+                'message' => $tabError
+                    ? 'Mohon lengkapi data yang wajib diisi pada tab: ' . implode(', ', $tabError) . '.'
+                    : 'Mohon lengkapi data yang wajib diisi.',
+            ]);
+
+            // event => prefix field di error bag
+            $planErrorMap = [
+                'layanan-error'          => 'rencana_layanan',
+                'estetika-error'         => 'rencana_estetika',
+                'obat-estetika-error'    => 'obat_estetika',
+                'bundling-error'         => 'rencana_bundling',
+                'obat-non-racikan-error' => 'obat_non_racikan',
+                'racikan-error'          => 'racikanItems',
+            ];
+
+            foreach ($planErrorMap as $event => $prefix) {
+                $planKeys = collect($keys)
+                    ->filter(fn ($k) => Str::startsWith($k, $prefix))
+                    ->values()
+                    ->all();
+
+                // selalu dispatch (true/false) supaya error lama ikut ter-reset
+                $this->dispatch($event, adaError: count($planKeys) > 0, keys: $planKeys);
+            }
+
+            throw $e; // wajib, supaya error bag Livewire tetap terisi
+        }
         // dd([
             // $this->keluhan_utama,
             // $this->selected_forms_subjective,
@@ -531,10 +658,12 @@ class Create extends Component
                 } else {
                     $status = 'pembayaran';
                     if (in_array('obat-non-racikan', $this->selected_forms_plan)) {
-                        $status = 'peresepan';
+                        // $status = 'peresepan';
+                        $status = 'pembayaran'; // hapus status pembayaran kalau kalau nanti melalui apotik lagi
                     }
                     if (in_array('obat-racikan', $this->selected_forms_plan)) {
-                        $status = 'peresepan';
+                        // $status = 'peresepan';
+                        $status = 'pembayaran'; // hapus status pembayaran kalau kalau nanti melalui apotik lagi
                     }
                     if (in_array('rencana-bundling', $this->selected_forms_plan)) {
                         $adaObat = \App\Models\ProdukBundlingUsage::where('rekam_medis_id', $rekammedis->id)
@@ -553,7 +682,8 @@ class Create extends Component
                         });
 
                         if ($adaObatDenganGolongan) {
-                            $status = 'peresepan';
+                            // $status = 'peresepan';
+                            $status = 'pembayaran'; // hapus status pembayaran kalau kalau nanti melalui apotik lagi
                         }
                     }
                     if (!empty($this->layananTerpilih)) {
@@ -580,7 +710,8 @@ class Create extends Component
                             });
 
                         if ($adaObatSisa) {
-                            $status = 'peresepan';
+                            // $status = 'peresepan';
+                            $status = 'pembayaran'; // hapus status pembayaran kalau kalau nanti melalui apotik lagi
                         }
                     }
                 }
@@ -605,6 +736,23 @@ class Create extends Component
                         'riwayat_alergi_lainnya' => json_encode($this->data_kesehatan['riwayat_alergi_lainnya']),
                         'obat_sedang_dikonsumsi' => json_encode($this->data_kesehatan['obat_sedang_dikonsumsi']),
                     ]);
+                    // CREATE KAJIAN KARENA KITA SKIP BAGIAN ANAMNESA
+                    // JADI ANAMNESA COPY DATA DISINI
+                    if ($datakesehatans) {
+                        $kajianawal = $this->kajianAwalDariRekamMedis($rekammedis);
+
+                        DataKesehatan::updateOrCreate(
+                            ['kajian_awal_id' => $kajianawal->id],
+                            [
+                                'keluhan_utama' => $rekammedis->keluhan_utama,
+                                'status_perokok' => $this->data_kesehatan['status_perokok'],
+                                'riwayat_penyakit' => json_encode($this->data_kesehatan['riwayat_penyakit']),
+                                'riwayat_alergi_obat' => json_encode($this->data_kesehatan['riwayat_alergi_obat']),
+                                'riwayat_alergi_lainnya' => json_encode($this->data_kesehatan['riwayat_alergi_lainnya']),
+                                'obat_sedang_dikonsumsi' => json_encode($this->data_kesehatan['obat_sedang_dikonsumsi']),
+                            ]
+                        );
+                    }
 
                     if ($kirimsatusehat) {
 
@@ -713,7 +861,24 @@ class Create extends Component
                         'frekuensi_pernapasan' => $this->tanda_vital['frekuensi_pernapasan'],
                         'saturasi_oksigen' => $this->tanda_vital['saturasi_oksigen'],
                     ]);
-                    
+
+                    // COPY DATA KE KAJIAN
+                    if ($tandavitals) {
+                        $kajianawal = $this->kajianAwalDariRekamMedis($rekammedis);
+
+                        TandaVital::updateOrCreate(
+                            ['kajian_awal_id' => $kajianawal->id],
+                            [
+                                'suhu_tubuh' => $tandavitals->suhu_tubuh,
+                                'nadi' => $tandavitals->nadi,
+                                'sistole' => $tandavitals->sistole,
+                                'diastole' => $tandavitals->diastole,
+                                'frekuensi_pernapasan' => $tandavitals->frekuensi_pernapasan,
+                                'saturasi_oksigen' => $tandavitals->saturasi_oksigen,
+                            ]
+                        );
+                    }
+
                     if($kirimsatusehat){
                         $encounterId = $pt->encounter_id; // Encounter ID yang sudah dibuat saat POST Encounter
                         $PostVitalSign = app(StoreVitalSign::class);
@@ -744,6 +909,22 @@ class Create extends Component
                         'trigliserida' => $this->kolestrol['trigliserida'],
                         'kolestrol_total' => $this->kolestrol['kolestrol_total'],
                     ]);
+
+                    // COPY KE KAJIAN AWAL
+                    if ($kolestrol) {
+                        $kajianawal = $this->kajianAwalDariRekamMedis($rekammedis);
+
+                        Kolestrol::updateOrCreate(
+                            ['kajian_awal_id' => $kajianawal->id],
+                            [
+                                'kolestrol_hdl' => $kolestrol->kolestrol_hdl,
+                                'kolestrol_ldl' => $kolestrol->kolestrol_ldl,
+                                'trigliserida' => $kolestrol->trigliserida,
+                                'kolestrol_total' => $kolestrol->kolestrol_total,
+                            ]
+                        );
+                    }
+
                 }
 
                 // SIMPAN DATA PEMERIKSAAN FISIK REKAM MEDIS
@@ -754,6 +935,20 @@ class Create extends Component
                         'berat_badan' => $this->pemeriksaan_fisik['berat_badan'],
                         'imt' => $this->pemeriksaan_fisik['imt'],
                     ]);
+
+                    //COPY DATA KE KAJIAN
+                    if ($dataFisik) {
+                        $kajianawal = $this->kajianAwalDariRekamMedis($rekammedis);
+
+                        PemeriksaanFisik::updateOrCreate(
+                            ['kajian_awal_id' => $kajianawal->id],
+                            [
+                                'tinggi_badan' => $dataFisik->tinggi_badan,
+                                'berat_badan' => $dataFisik->berat_badan,
+                                'imt' => $dataFisik->imt,
+                            ]
+                        );
+                    }
 
                     if($kirimsatusehat){
                         // Encounter ID yang sudah dibuat saat POST Encounter
@@ -1098,13 +1293,13 @@ class Create extends Component
                         // 1. Buat racikan utama
                         $obatRacikan = ObatRacikanRM::create([
                             'rekam_medis_id'      => $rekammedis->id,
-                            'nama_racikan'        => $racikan['nama_racikan'] ?? null,
-                            'jumlah_racikan'      => $racikan['jumlah_racikan'] ?? 1,
-                            'satuan_racikan'      => $racikan['satuan_racikan'] ?? null,
-                            'dosis_obat_racikan'  => $racikan['dosis_obat_racikan'] ?? null,
-                            'hari_obat_racikan'   => $racikan['hari_obat_racikan'] ?? null,
-                            'aturan_pakai_racikan'=> $racikan['aturan_pakai_racikan'] ?? null,
-                            'metode_racikan'      => $racikan['metode_racikan'] ?? null,
+                            'nama_racikan'        => $racikan['nama_racikan'] ?: null,
+                            'jumlah_racikan'      => $racikan['jumlah_racikan'] ?: 1,
+                            'satuan_racikan'      => $racikan['satuan_racikan'] ?: null,
+                            'dosis_obat_racikan'  => $racikan['dosis_obat_racikan'] ?: null,
+                            'hari_obat_racikan'   => $racikan['hari_obat_racikan'] ?: null,
+                            'aturan_pakai_racikan'=> $racikan['aturan_pakai_racikan'] ?: null,
+                            'metode_racikan'      => $racikan['metode_racikan'] ?: null,
                         ]);
 
                         // 2. Simpan bahan racikan (jika ada)
@@ -1113,9 +1308,9 @@ class Create extends Component
                             foreach ($racikan['bahan'] as $bahan) {
                                 $obatRacikan->bahanRacikan()->create([
                                     'obat_racikan_id' => $obatRacikan->id,
-                                    'nama_obat_racikan' => $bahan['nama_obat_racikan'] ?? null,
-                                    'jumlah_obat_racikan' => $bahan['jumlah_obat_racikan'] ?? 1,
-                                    'satuan_obat_racikan' => $bahan['satuan_obat_racikan'] ?? null,
+                                    'nama_obat_racikan' => $bahan['nama_obat_racikan'] ?: null,
+                                    'jumlah_obat_racikan' => $bahan['jumlah_obat_racikan'] ?: 1,
+                                    'satuan_obat_racikan' => $bahan['satuan_obat_racikan'] ?: null,
                                 ]);
                                 // kumpulkan bahan untuk payload SATUSEHAT
                                 $kfa = KfaObat::where('nama_obat_aktual', $bahan['nama_obat_racikan'])->first();
@@ -1162,6 +1357,17 @@ class Create extends Component
                         $obatRacikan->save();
                     }
                 }
+                // BUAT OBAT FINAL (menggantikan input ulang apoteker)
+                $adaObatNonRacik = in_array('obat-non-racikan', $this->selected_forms_plan)
+                    && collect($this->obat_non_racikan['nama_obat_non_racikan'] ?? [])->filter()->isNotEmpty();
+
+                $adaObatRacik = in_array('obat-racikan', $this->selected_forms_plan)
+                    && collect($this->racikanItems ?? [])->contains(fn ($r) => ! empty($r['nama_racikan']));
+
+                if ($adaObatNonRacik || $adaObatRacik) {
+                    $this->createobatfinal($rekammedis->id);
+                }
+                // HAPUS KALAU MEMALUI APOTEKER LAGI
 
                 // SIMPAN DATA SISA ITEM BUNDLING YANG BELUM DIAMBIL
                 if (!empty($this->layananTerpilih)) {
@@ -1281,13 +1487,13 @@ class Create extends Component
                     $this->dispatch('toast', [
                         'type' => 'success',
                         'message' => 'Rekam Medis Berhasil Ditambahkan Dan Kirim Satu Sehat'
+                        ]);
+                    } elseif ($keepStatus) {
+                    $this->dispatch('toast', [
+                        'type' => 'success',
+                        'message' => 'Data disimpan, status pasien tetap Konsultasi.'
                     ]);
-                } elseif ($keepStatus) {
-                $this->dispatch('toast', [
-                    'type' => 'success',
-                    'message' => 'Data disimpan, status pasien tetap Konsultasi.'
-                ]);
-                } else {
+                    } else {
                     $this->dispatch('toast', [
                         'type' => 'success',
                         'message' => 'Rekam Medis Berhasil Ditambahkan.'
@@ -1315,6 +1521,8 @@ class Create extends Component
                 }else{
                     return redirect()->route('pendaftaran.data');
                 }
+                $this->reset();
+
             } catch (\Exception $e) {
                 DB::rollBack();
                 $this->dispatch('toast', [
@@ -1322,8 +1530,171 @@ class Create extends Component
                     'message' => 'Gagal Menyimpan Data: ' . $e->getMessage()
                 ]);
             }
-            $this->reset();
+    }
 
+    /**
+     * Membuat obat_finals (+ non racikan, racikan, bahan racikan) langsung dari data RM,
+     * menggantikan input ulang oleh apoteker.
+     *
+     * Panggil di dalam DB::beginTransaction() milik penyimpanan RM, setelah blok
+     * obat non racik dan racikan. Melempar exception jika obat tidak ada di
+     * produk_dan_obats, sehingga seluruh transaksi rollback.
+     */
+    private function createobatfinal(int $rekamMedisId): ?ObatFinal
+    {
+        $nonRacikan = $this->siapkanNonRacikanFinal();
+        $racikan = $this->siapkanRacikanFinal();
+
+        // Tidak ada obat sama sekali -> tidak perlu membuat obat_finals
+        if (empty($nonRacikan) && empty($racikan)) {
+            return null;
+        }
+
+        $totalNonRacik = array_sum(array_column($nonRacikan, 'total_obat'));
+        $totalRacik = array_sum(array_column($racikan, 'total_racikan'));
+
+        // 1. obat_finals
+        $obatFinal = ObatFinal::create([
+            'rekam_medis_id' => $rekamMedisId,
+            'totalnonracik' => $totalNonRacik,
+            'totalracik' => $totalRacik,
+            'embalase' => null, // diisi kasir
+            'tuslah' => null,   // diisi kasir
+        ]);
+
+        // 2. Non racikan
+        foreach ($nonRacikan as $item) {
+            $obatFinal->obatNonRacikanFinals()->create($item);
+        }
+
+        // 3. Racikan + bahan
+        foreach ($racikan as $racik) {
+            $bahanList = $racik['bahan'];
+            unset($racik['bahan']);
+
+            $racikanFinal = $obatFinal->obatRacikanFinals()->create($racik);
+
+            foreach ($bahanList as $bahan) {
+                BahanRacikanFinal::create($bahan + [
+                    'obat_racikan_final_id' => $racikanFinal->id,
+                ]);
+            }
+        }
+
+        return $obatFinal;
+    }
+
+    private function siapkanNonRacikanFinal(): array
+    {
+        if (! in_array('obat-non-racikan', $this->selected_forms_plan ?? [])) {
+            return [];
+        }
+
+        $hasil = [];
+
+        foreach ($this->obat_non_racikan['nama_obat_non_racikan'] ?? [] as $index => $namaObat) {
+            if (empty($namaObat)) {
+                continue;
+            }
+
+            $produk = $this->cariProdukFinal($namaObat);
+            $harga = $this->hargaJualFinal($produk);
+            $jumlah = (int) ($this->obat_non_racikan['jumlah_obat_non_racikan'][$index] ?? 1);
+
+            $hasil[] = [
+                'produk_id' => $produk->id,
+                'jumlah_obat' => $jumlah,
+                'satuan_obat' => $this->obat_non_racikan['satuan_obat_non_racikan'][$index] ?? null,
+                'harga_obat' => $harga,
+                'total_obat' => $harga * $jumlah,
+                'dosis' => $this->obat_non_racikan['dosis_obat_non_racikan'][$index] ?? null,
+                'hari' => $this->obat_non_racikan['hari_obat_non_racikan'][$index] ?? null,
+                'aturan_pakai' => $this->obat_non_racikan['aturan_pakai_obat_non_racikan'][$index] ?? null,
+                'konfirmasi' => 'proses',
+            ];
+        }
+
+        return $hasil;
+    }
+
+    private function siapkanRacikanFinal(): array
+    {
+        if (! in_array('obat-racikan', $this->selected_forms_plan ?? [])) {
+            return [];
+        }
+
+        $hasil = [];
+
+        foreach ($this->racikanItems ?? [] as $racikan) {
+            $bahanList = [];
+            $totalRacikan = 0;
+
+            foreach ($racikan['bahan'] ?? [] as $bahan) {
+                if (empty($bahan['nama_obat_racikan'])) {
+                    continue;
+                }
+
+                $produk = $this->cariProdukFinal($bahan['nama_obat_racikan']);
+                $harga = $this->hargaJualFinal($produk);
+                $jumlah = (int) ($bahan['jumlah_obat_racikan'] ?: 1);
+                $total = $harga * $jumlah;
+
+                $bahanList[] = [
+                    'produk_id' => $produk->id,
+                    'jumlah_obat' => $jumlah,
+                    'satuan_obat' => $bahan['satuan_obat_racikan'] ?: null,
+                    'harga_obat' => $harga,
+                    'total_obat' => $total,
+                ];
+
+                $totalRacikan += $total;
+            }
+
+            $hasil[] = [
+                'nama_racikan' => $racikan['nama_racikan'] ?: null,
+                'jumlah_racikan' => (int) ($racikan['jumlah_racikan'] ?: 1),
+                'satuan_racikan' => $racikan['satuan_racikan'] ?: null,
+                'total_racikan' => $totalRacikan, // jumlah total bahan, sama seperti hitungTotalObat()
+                'dosis' => $racikan['dosis_obat_racikan'] ?: null,
+                'hari' => $racikan['hari_obat_racikan'] ?: null,
+                'aturan_pakai' => $racikan['aturan_pakai_racikan'] ?: null,
+                'metode_racikan' => $racikan['metode_racikan'] ?: null,
+                'konfirmasi' => 'proses',
+                'bahan' => $bahanList,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    private function cariProdukFinal(string $nama): ProdukDanObat
+    {
+        static $cache = [];
+
+        $nama = trim($nama);
+
+        return $cache[$nama] ??= (
+            // format dropdown: "nama_dagang - sediaan"
+            ProdukDanObat::whereRaw("CONCAT(nama_dagang, ' - ', sediaan) = ?", [$nama])->first()
+            // fallback kalau RM menyimpan nama_dagang saja
+            ?? ProdukDanObat::where('nama_dagang', $nama)->first()
+            ?? throw new RuntimeException("Obat '{$nama}' tidak ditemukan di data produk.")
+        );
+    }
+
+    private function hargaJualFinal(ProdukDanObat $produk): int
+    {
+        return (int) ($produk->harga_bersih ?? $produk->harga_dasar);
+    }
+
+    private function kajianAwalDariRekamMedis(RekamMedis $rekammedis): KajianAwal
+    {
+        // firstOrCreate: satu kajian awal per pasien_terdaftar, tidak dobel
+        // walaupun beberapa form (data kesehatan, tanda vital, dll) disalin sekaligus
+        return KajianAwal::firstOrCreate(
+            ['pasien_terdaftar_id' => $rekammedis->pasien_terdaftar_id],
+            ['nama_pengkaji' => $rekammedis->nama_dokter]
+        );
     }
 
     public function render()

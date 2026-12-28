@@ -11,6 +11,9 @@ class PasienTerdaftar extends Model
 
     protected $table = 'pasien_terdaftars';
     protected $guarded = ['id'];
+    protected $casts = [
+        'dipanggil_at' => 'datetime',
+    ];
 
     public function pasien()
     {

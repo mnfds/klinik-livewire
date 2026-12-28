@@ -148,10 +148,32 @@
                                                 <div>Status Perokok : {{ $kajian->dataKesehatan->status_perokok ?? '-' }}</div>
     
                                                 @php
-                                                    $riwayat_penyakit = $kajian->dataKesehatan->riwayat_penyakit ? json_decode($kajian->dataKesehatan->riwayat_penyakit,true) : [];
-                                                    $riwayat_alergi_obat = $kajian->dataKesehatan->riwayat_alergi_obat ? json_decode($kajian->dataKesehatan->riwayat_alergi_obat,true) : [];
-                                                    $obat = $kajian->dataKesehatan->obat_sedang_dikonsumsi ? json_decode($kajian->dataKesehatan->obat_sedang_dikonsumsi,true) : [];
-                                                    $alergi_lain = $kajian->dataKesehatan->riwayat_alergi_lainnya ? json_decode($kajian->dataKesehatan->riwayat_alergi_lainnya,true) : [];
+                                                    $toList = function ($value) {
+                                                        if (is_array($value)) {
+                                                            return array_values(array_filter($value, fn ($v) => $v !== null && $v !== ''));
+                                                        }
+
+                                                        if (!is_string($value) || trim($value) === '') {
+                                                            return [];
+                                                        }
+
+                                                        $decoded = json_decode($value, true);
+
+                                                        // JSON valid dan hasilnya array
+                                                        if (is_array($decoded)) {
+                                                            return array_values(array_filter($decoded, fn ($v) => $v !== null && $v !== ''));
+                                                        }
+
+                                                        // JSON scalar ("debu") atau teks biasa: jadikan satu elemen
+                                                        $text = is_string($decoded) ? $decoded : $value;
+
+                                                        return array_values(array_filter(array_map('trim', explode(',', $text))));
+                                                    };
+
+                                                    $riwayat_penyakit    = $toList($kajian->dataKesehatan->riwayat_penyakit ?? null);
+                                                    $riwayat_alergi_obat = $toList($kajian->dataKesehatan->riwayat_alergi_obat ?? null);
+                                                    $obat                = $toList($kajian->dataKesehatan->obat_sedang_dikonsumsi ?? null);
+                                                    $alergi_lain         = $toList($kajian->dataKesehatan->riwayat_alergi_lainnya ?? null);
                                                 @endphp
     
                                                 <div>
@@ -310,10 +332,39 @@
                                             <div>Status Perokok : {{ $rekammedis->dataKesehatanRM->status_perokok ?? '-' }}</div>
 
                                             @php
-                                                $riwayat_penyakit = $rekammedis->dataKesehatanRM->riwayat_penyakit ? json_decode($rekammedis->dataKesehatanRM->riwayat_penyakit,true) : [];
-                                                $riwayat_alergi_obat = $rekammedis->dataKesehatanRM->riwayat_alergi_obat ? json_decode($rekammedis->dataKesehatanRM->riwayat_alergi_obat,true) : [];
-                                                $obat = $rekammedis->dataKesehatanRM->obat_sedang_dikonsumsi ? json_decode($rekammedis->dataKesehatanRM->obat_sedang_dikonsumsi,true) : [];
-                                                $alergi_lain = $rekammedis->dataKesehatanRM->riwayat_alergi_lainnya ? json_decode($rekammedis->dataKesehatanRM->riwayat_alergi_lainnya,true) : [];
+                                                $toArray = function ($value) {
+                                                    if (is_array($value)) {
+                                                        return $value;
+                                                    }
+                                                    // decode berulang kalau ter-encode ganda
+                                                    while (is_string($value) && $value !== '') {
+                                                        $decoded = json_decode($value, true);
+
+                                                        if (json_last_error() !== JSON_ERROR_NONE) {
+                                                            // bukan JSON valid -> perlakukan sebagai satu item
+                                                            return [$value];
+                                                        }
+
+                                                        if ($decoded === $value) {
+                                                            break;
+                                                        }
+
+                                                        $value = $decoded;
+                                                    }
+
+                                                    if (is_array($value)) {
+                                                        return $value;
+                                                    }
+
+                                                    return filled($value) ? [(string) $value] : [];
+                                                };
+
+                                                $dk = $rekammedis->dataKesehatanRM;
+
+                                                $riwayat_penyakit    = $toArray($dk->riwayat_penyakit);
+                                                $riwayat_alergi_obat = $toArray($dk->riwayat_alergi_obat);
+                                                $obat                = $toArray($dk->obat_sedang_dikonsumsi);
+                                                $alergi_lain         = $toArray($dk->riwayat_alergi_lainnya);
                                             @endphp
 
                                             <div>

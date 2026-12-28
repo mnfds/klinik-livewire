@@ -154,7 +154,9 @@ class Create extends Component
         if((int) $this->poli_id === 3){
             $this->status_terdaftar = 'konsultasi';
         }else{
-            $this->status_terdaftar = 'terdaftar';
+            // $this->status_terdaftar = 'terdaftar';
+            // simulasi dokter stanley agar skip bagian kajian awal maka status langsung konsultasi
+            $this->status_terdaftar = 'konsultasi'; 
         }
         //  SIMPAN DATA LOKAL
         $success = PasienTerdaftar::create([

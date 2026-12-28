@@ -252,7 +252,7 @@ class StoreVitalSign
                     "value" => (int)$nadi,
                     "unit" => "beats/min",
                     "system" => "http://unitsofmeasure.org",
-                    "code" => "beats/min"
+                    "code" => "/min"
                 ]
             ];
 
@@ -312,7 +312,7 @@ class StoreVitalSign
                     "value" => (int)$pernapasan,
                     "unit" => "breaths/min",
                     "system" => "http://unitsofmeasure.org",
-                    "code" => "breaths/min"
+                    "code" => "/min"
                 ]
             ];
 

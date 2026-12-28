@@ -52,7 +52,7 @@ class TransaksiKlinik extends Model
                 'jenis_item' => 'pelayanan',
                 'nama_item'  => $item->pelayanan->nama_pelayanan ?? '-',
                 'qty'        => $item->jumlah_pelayanan,
-                'harga_jual'   => $item->pelayanan->harga_pelayanan ?? 0,
+                'harga_jual'   => $item->pelayanan->harga_bersih ?? 0,
                 'subtotal'   => $item->pelayanan->harga_bersih ?? 0,
                 'diskon'     => $item->diskon ?? 0,
                 'potongan'   => $item->potongan ?? 0,

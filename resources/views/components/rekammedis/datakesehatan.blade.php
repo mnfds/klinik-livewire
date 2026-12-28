@@ -1,4 +1,3 @@
-<div class="bg-base-200 p-4 rounded border border-base-200">
 @props([
     'dataKesehatan' => [
         'status_perokok' => null,
@@ -9,6 +8,7 @@
     ]
 ])
 
+<div class="bg-base-200 p-4 rounded border border-base-200">
     <div class="divider">Data Kesehatan</div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
@@ -22,7 +22,7 @@
                 <option value="berhenti">Berhenti</option>
             </select>
         </div>
-        
+
         <!-- Riwayat Penyakit -->
         <div class="form-control" x-data="multiSelect()" x-init="init()">
             <label class="label">Riwayat Penyakit</label>
@@ -122,63 +122,13 @@
             <span class="text-xs text-gray-400 mt-1">* Klik untuk pilih, klik ulang untuk hapus</span>
         </div>
 
-        @php
-            $listAlergi = [
-                'DINGIN','Seledri','Debu','Amoxillin','Udang','Soba','Telur','Ikan','Buah',
-                'Bawang Putih','Gandum','Jagung','Susu','Moster','Kacang','Daging Unggas',
-                'Daging Merah','Beras','Wijen','Kerang','Kedelai','Sulfit','Tartrazine',
-                'Kacang Pohon','Gandum','Serbuk Sari','Kucing','Anjing','Sengatan Serangga',
-                'Cetakan','Parfum','Kosmetik','Getah','Air','Rangsangan Dingin','Tungau Debu Rumah',
-                'Nikel','Emas','Kromium','Kobalt Klorida','Formaldehida','Pengembang Fotografi',
-                'Riwaat Sinusitis','Susu Dan Telur','Toluenesulfonamide Formaldehyde',
-                'Glyceryl Monothioglycolate','Paraphenylenediamine','Getah',
-                'Dimethylaminopropylamine (Dmapa)','Fungisida',
-            ];
-        @endphp
         <!-- Riwayat Alergi Lainnya -->
-        <div class="form-control" x-data="multiSelectAlergi()" x-init="init()">
-            <label class="label">
-                Riwayat Alergi Lainnya
-            </label>
-            <!-- Input Area -->
-            <div class="relative ">
-                <div
-                    class="w-full border border-gray-300 bg-base-100 text-base-primary rounded-2xl p-1 flex flex-wrap items-center gap-2 min-h-[2.5rem] focus-within:ring-2 focus-within:ring-black transition" :class="{ 'ring-2 ring-black': open }" @click="setTimeout(() => open = true, 10)">
-                    <!-- Selected tags -->
-                    <template x-for="(tag, index) in selected" :key="index">
-                        <span class="bg-primary text-sm rounded-full px-3 py-1 flex items-center gap-1">
-                            <span x-text="tag"></span>
-                            <button type="button" class="font-bold text-md" @click.stop="remove(tag)">|×</button>
-                        </span>
-                    </template>
-
-                    <!-- Input for search -->
-                    <input type="text" class="flex-grow min-w-[8ch] text-sm border-none rounded-xl bg-base-100" placeholder="Cari riwayat penyakit..." x-model="search" @focus="open = true" @input="open = true" />
-                </div>
-
-                <!-- Dropdown Menu -->
-                <div x-show="open" @click.outside="open = false" class="absolute z-10 mt-1 w-full bg-base-200 border border-gray-500 rounded-lg shadow-lg max-h-40 overflow-y-auto">
-                    <!-- Jika ada hasil -->
-                    <template x-if="filteredOptions.length > 0">
-                        <template x-for="(item, index) in filteredOptions" :key="index">
-                            <div
-                                @click="toggle(item)" class="px-3 py-2 hover:bg-primary/50 rounded-2xl cursor-pointer  text-sm m-1" :class="selected.includes(item) ? 'bg-primary rounded-2xl font-semibold' : ''">
-                                <span x-text="item"></span>
-                            </div>
-                        </template>
-                    </template>
-
-                    <!-- Jika tidak ada hasil -->
-                    <div x-show="filteredOptions.length === 0" class="px-3 py-2 text-sm text-base-content bg-base-200 border-gray-500">
-                        Tidak ada hasil.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Hidden binding untuk Livewire -->
-            <input type="hidden" wire:model="riwayat_alergi_lainnya" x-model="selected">
-
-            <span class="text-xs text-gray-400 mt-1">* Klik untuk pilih, klik ulang untuk hapus</span>
+        <div class="form-control">
+            <label class="label">Riwayat Alergi Lainnya</label>
+            <input type="text"
+                wire:model="data_kesehatan.riwayat_alergi_lainnya"
+                class="input input-bordered w-full"
+                placeholder="Ketik riwayat alergi lainnya..." />
         </div>
 
         <!-- Obat Sedang Dikonsumsi -->
@@ -297,7 +247,7 @@
 </script>
 
 {{-- RIWAYAT ALERGI LAINNYA --}}
-<script>
+{{-- <script>
     function multiSelectAlergi() {
         return {
             open: false,
@@ -336,7 +286,7 @@
             }
         }
     }
-</script>
+</script> --}}
 
 {{-- LIST OBAT --}}
 <script>

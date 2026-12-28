@@ -310,6 +310,7 @@ Route::middleware(['auth'])->group(function () {
             ->map(fn ($layanan) => [
                 'id' => $layanan->id,
                 'nama' => $layanan->nama_pelayanan,
+                'harga' => $layanan->harga_bersih,
             ]);
     })->name('ajax.layanan');
 

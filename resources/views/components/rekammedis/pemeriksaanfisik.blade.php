@@ -9,12 +9,12 @@
     <div class="divider">Pemeriksaan Fisik Pasien</div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="form-control">
-            <label class="label">Tinggi Badan (Cm)<span class="text-error">*</span></label>
+            <label class="label">Tinggi Badan (Cm)</label>
             <input value="{{ $pemeriksaanFisik['tinggi_badan'] }}" type="number" wire:model="pemeriksaan_fisik.tinggi_badan" id="tinggi_badan" placeholder="Tinggi Badan Pasien" class="input input-bordered w-full grow" />
             @error('pemeriksaan_fisik.tinggi_badan') <span class="text-sm text-red-500">Mohon isi tinggi badan pasien untuk melanjutkan pemeriksaan.</span> @enderror
         </div>
         <div class="form-control">
-            <label class="label">Berat Badan (Kg)<span class="text-error">*</span></label>
+            <label class="label">Berat Badan (Kg)</label>
             <input value="{{ $pemeriksaanFisik['berat_badan'] }}" type="number" wire:model="pemeriksaan_fisik.berat_badan" id="berat_badan" placeholder="Berat Badan Pasien" class="input input-bordered w-full grow" />
             @error('pemeriksaan_fisik.berat_badan') <span class="text-sm text-red-500">Mohon isi berat badan pasien untuk melanjutkan pemeriksaan.</span> @enderror
         </div>

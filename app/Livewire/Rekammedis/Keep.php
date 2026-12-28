@@ -1073,19 +1073,19 @@ class Keep extends Component
                 foreach ($this->racikanItems as $racikan) {
                     $obatRacikan = ObatRacikanRM::create([
                         'rekam_medis_id'       => $rm->id,
-                        'nama_racikan'         => $racikan['nama_racikan'] ?? null,
-                        'jumlah_racikan'       => $racikan['jumlah_racikan'] ?? 1,
-                        'satuan_racikan'       => $racikan['satuan_racikan'] ?? null,
-                        'dosis_obat_racikan'   => $racikan['dosis_obat_racikan'] ?? null,
-                        'hari_obat_racikan'    => $racikan['hari_obat_racikan'] ?? null,
-                        'aturan_pakai_racikan' => $racikan['aturan_pakai_racikan'] ?? null,
-                        'metode_racikan'       => $racikan['metode_racikan'] ?? null,
+                        'nama_racikan'         => $racikan['nama_racikan'] ?: null,
+                        'jumlah_racikan'       => $racikan['jumlah_racikan'] ?: 1,
+                        'satuan_racikan'       => $racikan['satuan_racikan'] ?: null,
+                        'dosis_obat_racikan'   => $racikan['dosis_obat_racikan'] ?: null,
+                        'hari_obat_racikan'    => $racikan['hari_obat_racikan'] ?: null,
+                        'aturan_pakai_racikan' => $racikan['aturan_pakai_racikan'] ?: null,
+                        'metode_racikan'       => $racikan['metode_racikan'] ?: null,
                     ]);
                     foreach ($racikan['bahan'] ?? [] as $bahan) {
                         $obatRacikan->bahanRacikan()->create([
-                            'nama_obat_racikan'   => $bahan['nama_obat_racikan'] ?? null,
-                            'jumlah_obat_racikan' => $bahan['jumlah_obat_racikan'] ?? 1,
-                            'satuan_obat_racikan' => $bahan['satuan_obat_racikan'] ?? null,
+                            'nama_obat_racikan'   => $bahan['nama_obat_racikan'] ?: null,
+                            'jumlah_obat_racikan' => $bahan['jumlah_obat_racikan'] ?: 1,
+                            'satuan_obat_racikan' => $bahan['satuan_obat_racikan'] ?: null,
                         ]);
                     }
                 }

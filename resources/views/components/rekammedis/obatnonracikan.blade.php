@@ -38,9 +38,19 @@
 
 <div class="bg-base-200 p-4 rounded border border-base-200"
     x-data="{
+        obatNonRacikanError: false,
+        init() {
+            window.addEventListener('obat-non-racikan-error', (e) => {
+                this.obatNonRacikanError = !!e.detail.adaError;
+            });
+            window.addEventListener('before-submit', () => {
+                this.syncObatToLivewire();
+            });
+        },
         obatItems: {{ Js::from($initialItems) }},
         obatLabels: {{ Js::from($initialLabels) }},
         addObat() {
+            this.obatNonRacikanError = false;
             this.obatItems.push({
                 id: Date.now() + Math.random(),
                 nama_obat_non_racikan: '',
@@ -53,11 +63,13 @@
             this.syncObatToLivewire();
         },
         removeObat(i) {
+            this.obatNonRacikanError = false;
             this.obatItems.splice(i, 1);
             this.obatLabels.splice(i, 1);
             this.syncObatToLivewire();
         },
         syncItemObat() {
+            this.obatNonRacikanError = false;
             this.syncObatToLivewire();
         },
         syncObatToLivewire() {
@@ -73,7 +85,9 @@
     <div class="divider">Pemberian Obat Non Racikan</div>
     <div class="mb-4 p-4 border-base-300 rounded-lg bg-base-100">
         <p class="font-bold text-base mb-3">Obat Non Racikan</p>
-
+        <span x-show="obatNonRacikanError" style="display: none" class="block text-sm font-bold text-red-500 mt-2">
+            MOHON LENGKAPI INPUT OBAT NON RACIKAN !!!
+        </span>
         <template x-for="(item, index) in obatItems" :key="item.id">
             <div class="mb-4 p-4 border border-base-200 rounded-lg bg-base-100">
                 <!-- Baris 1: Nama Obat -->
@@ -135,7 +149,7 @@
                         <label class="label">
                             <span class="label-text">Jumlah</span>
                         </label>
-                        <input type="number" min="1" placeholder="10"
+                        <input type="number" min="1" placeholder="0"
                             class="input input-bordered w-full"
                             x-model="item.jumlah_obat_non_racikan"
                             @input="syncItemObat(index)" />
@@ -192,7 +206,7 @@
                         <label class="label">
                             <span class="label-text">Dosis</span>
                         </label>
-                        <input type="number" min="1" placeholder="3"
+                        <input type="number" min="1" placeholder="0"
                             class="input input-bordered w-full"
                             x-model="item.dosis_obat_non_racikan"
                             @input="syncItemObat(index)" />
@@ -205,7 +219,7 @@
                         <label class="label">
                             <span class="label-text">Hari</span>
                         </label>
-                        <input type="number" min="1" placeholder="1"
+                        <input type="number" min="1" placeholder="0"
                             class="input input-bordered w-full"
                             x-model="item.hari_obat_non_racikan"
                             @input="syncItemObat(index)" />
@@ -214,7 +228,7 @@
                         <label class="label">
                             <span class="label-text">Instruksi Pemakaian</span>
                         </label>
-                        <input type="text" placeholder="Sesudah Makan"
+                        <input type="text" placeholder="........."
                             class="input input-bordered w-full"
                             x-model="item.aturan_pakai_obat_non_racikan"
                             @input="syncItemObat(index)" />

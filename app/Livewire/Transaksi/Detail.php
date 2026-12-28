@@ -572,7 +572,9 @@ class Detail extends Component
             $adaProdukDariBundling = ProdukBundlingUsage::where('rekam_medis_id', $this->rekammedis_id)
                 ->where('jumlah_dipakai', '>', 0)
                 ->exists();
-            $statusTerdaftar = ($this->produk->isNotEmpty() || $adaProdukTambahan || $adaProdukDariBundling || $adaObat) ? 'lunas' : 'selesai';
+            // KALAU TIDAK SKIP APOTEKER MAKA STATUSNYA HARUS MENJADI LUNAS AGAR MUNCUL DIBAGIAN APOTEKER UNTUK TEBUS OBAT.
+            // $statusTerdaftar = ($this->produk->isNotEmpty() || $adaProdukTambahan || $adaProdukDariBundling || $adaObat) ? 'lunas' : 'selesai';
+            $statusTerdaftar = ($this->produk->isNotEmpty() || $adaProdukTambahan || $adaProdukDariBundling || $adaObat) ? 'selesai' : 'selesai';
             PasienTerdaftar::findOrFail($this->pasien_terdaftar_id)->update(['status_terdaftar' => $statusTerdaftar]);
             $this->kurangiStokProduk($transaksi->no_transaksi);
             // $this->kurangiStokBahanBaku();
@@ -631,7 +633,7 @@ class Detail extends Component
             foreach ($collection ?? [] as $item) {
                 $total += (int) (
                     $item->subtotal
-                    ?? $item->pelayanan->harga_pelayanan
+                    ?? $item->pelayanan->harga_bersih
                     ?? $item->treatment->harga_treatment
                     ?? $item->produk->harga_jual
                     ?? $item->bundling->harga_bundling
@@ -1136,15 +1138,24 @@ class Detail extends Component
                 $line();
 
                 foreach ($layanans as $item) {
-                    $subtotal = $item->subtotal ?? 0;
+                    $harga    = $item->pelayanan->harga_bersih ?? 0;
+                    $qty      = $item->jumlah_pelayanan ?? 1;
+                    $diskon   = $item->diskon ?? 0;
+                    $potongan = $item->potongan ?? 0;
+
+                    $subtotal = $harga * $qty;
+                    $subtotal -= $subtotal * $diskon / 100;
+                    $subtotal -= $potongan;
+                    $subtotal = max(0, $subtotal);
+
                     $grandTotal += $subtotal;
 
                     $printItem(
                         $item->pelayanan->nama_pelayanan ?? 'Layanan',
-                        $item->pelayanan->harga ?? 0,
-                        $item->jumlah ?? 1,
-                        $item->diskon ?? 0,
-                        $item->potongan ?? 0,
+                        $harga,
+                        $qty,
+                        $diskon,
+                        $potongan,
                         $subtotal
                     );
                 }

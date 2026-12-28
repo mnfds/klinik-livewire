@@ -20,27 +20,28 @@ class Poliklinik extends Component
 
         $this->poli = ModelsPoliKlinik::where('status', true)
             ->with(['pasienTerdaftars' => function ($q) use ($today) {
-                $q->whereDate('created_at', $today)
+                $q->with('pasien')
+                ->whereDate('created_at', $today)
                 ->whereIn('status_terdaftar', ['terdaftar', 'konsultasi'])
-                ->orderBy('updated_at', 'asc');
+                ->orderBy('created_at', 'asc');
             }])
             ->get()
             ->each(function ($poli) {
                 // Kecantikan langsung konsultasi, poli lain menunggu kajian awal (terdaftar)
                 $status = $poli->kode === 'KCT'   // sesuaikan dengan penanda poli kecantikan Anda
                     ? ['konsultasi']
-                    : ['terdaftar'];
+                    : ['konsultasi']; // konsultasi karena dokter stanley mau skip bagian perawat
+                    // : ['terdaftar']; // kalau ada kajian awal (bagian perawat)
 
-                $poli->setRelation(
-                    'pasienTerdaftars',
-                    $poli->pasienTerdaftars
-                        ->whereIn('status_terdaftar', $status)
-                        ->take(5)
-                        ->values()
-                );
+                $pasien = $poli->pasienTerdaftars->whereIn('status_terdaftar', $status);
+
+                $dipanggil = $pasien->whereNotNull('dipanggil_at')->take(1);
+                $menunggu  = $pasien->whereNull('dipanggil_at')->take(5);
+
+                $poli->setRelation('pasienTerdaftars', $dipanggil->concat($menunggu)->values());
             });
     }
-    
+
     public function render()
     {
         return view('livewire.tv.poliklinik');

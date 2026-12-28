@@ -9,19 +9,28 @@
                         <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full flex-shrink-0">Aktif</span>
                     </div>
                     @if ($item->pasienTerdaftars->isNotEmpty())
+                        @php
+                            $dipanggil = $item->pasienTerdaftars->whereNotNull('dipanggil_at')->first();
+                            $menunggu  = $item->pasienTerdaftars->whereNull('dipanggil_at');
+                        @endphp
+
                         <div class="text-center bg-blue-50 rounded-lg py-4 mb-3">
-                            <p class="text-xl font-bold text-blue-600 truncate px-2">
-                                {{ $item->pasienTerdaftars->first()?->pasien?->nama }}
-                            </p>
-                            <p class="text-xs text-gray-500 mb-1">Sedang Dilayani</p>
+                            @if ($dipanggil)
+                                <p class="text-xl font-bold text-blue-600 truncate px-2">
+                                    {{ $dipanggil->pasien?->nama }}
+                                </p>
+                                <p class="text-xs text-gray-500 mb-1">Sedang Dilayani</p>
+                            @else
+                                <p class="text-sm text-gray-400 py-6">Belum ada antrian dipanggil</p>
+                            @endif
                         </div>
-                        @if ($item->pasienTerdaftars->count() > 1)
+
+                        @if ($menunggu->isNotEmpty())
                             <p class="text-xs text-gray-400 mb-1">Berikutnya:</p>
                             <div class="flex gap-2 flex-wrap">
-                                @php $i = 2; @endphp
-                                @foreach ($item->pasienTerdaftars->skip(1) as $antrian)
+                                @foreach ($menunggu as $antrian)
                                     <span class="bg-gray-100 text-gray-600 text-sm px-3 py-1 rounded-full font-medium">
-                                        {{ $i++ }}. {{ $antrian->pasien?->nama }}
+                                        {{ $loop->iteration }}. {{ $antrian->pasien?->nama }}
                                     </span>
                                 @endforeach
                             </div>

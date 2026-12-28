@@ -511,9 +511,43 @@
 
                             {{-- TABS SOAP --}}
                             <div class="tabs tabs-lift">
+                                @php
+                                    $subjectiveHasError = $errors->has('keluhan_utama')
+                                        || $errors->has('data_kesehatan.*')
+                                        || $errors->has('data_estetika.*');
 
+                                    $objectiveHasError = $errors->has('tingkat_kesadaran')
+                                        || $errors->has('tanda_vital.*')
+                                        || $errors->has('kolestrol.*')
+                                        || $errors->has('pemeriksaan_fisik.*')
+                                        || $errors->has('pemeriksaan_estetika.*');
+
+                                    $assessmentHasError = $errors->has('icd10')
+                                        || $errors->has('icd10.*')
+                                        || $errors->has('diagnosa');
+
+                                    $planHasError = $errors->has('rencana_layanan.*')
+                                        || $errors->has('rencana_estetika.*')
+                                        || $errors->has('rencana_bundling.*')
+                                        || $errors->has('obat_estetika.*')
+                                        || $errors->has('obat_non_racikan.*')
+                                        || $errors->has('racikanItems')
+                                        || $errors->has('racikanItems.*')
+                                        || $errors->has('layananTerpilih.*');
+                                    // tab pertama yang error dibuka; kalau tidak ada error, default ke subjective
+                                    $activeTab = match (true) {
+                                        $subjectiveHasError => 'subjective',
+                                        $objectiveHasError  => 'objective',
+                                        $assessmentHasError => 'assessment',
+                                        $planHasError       => 'plan',
+                                        default             => 'subjective',
+                                    };
+                                @endphp
                                 {{-- TABS SUBJECTIVE --}}
-                                <input type="radio" name="my_tabs_3" class="tab bg-transparent text-base-content" aria-label="SUBJECTIVE" style="background-image: none;" checked/>
+                                <input type="radio" name="my_tabs_3"
+                                    class="tab bg-transparent text-base-content {{ $subjectiveHasError ? 'font-bold checked:!text-error' : '' }}"
+                                    aria-label="SUBJECTIVE{{ $subjectiveHasError ? ' ⚠' : '' }}"
+                                    style="background-image: none;" @checked($activeTab === 'subjective')/>
                                 <div class="tab-content bg-base-100 border-base-300 p-2">
                                     {{-- SUBJECTIVE --}}
                                     <div id="subjective" class="bg-base-200 shadow rounded-lg py-6 px-3 scroll-mt-16"
@@ -552,7 +586,10 @@
                                     </div>
                                 </div>
                                 {{-- TABS OBJECTIVE --}}
-                                <input type="radio" name="my_tabs_3" class="tab bg-transparent text-base-content" aria-label="OBJECTIVE" style="background-image: none;"/>
+                                <input type="radio" name="my_tabs_3"
+                                    class="tab bg-transparent text-base-content {{ $objectiveHasError ? 'font-bold checked:!text-error' : '' }}"
+                                    aria-label="OBJECTIVE{{ $objectiveHasError ? ' ⚠' : '' }}"
+                                    style="background-image: none;" @checked($activeTab === 'objective')/>
                                 <div class="tab-content bg-base-100 border-base-300 p-2">
                                     {{-- OBJECTIVE --}}
                                     <div id="objective" class="bg-base-200 shadow rounded-lg py-6 px-3 scroll-mt-16"
@@ -569,7 +606,7 @@
                                                 <option value="pemeriksaan-estetika" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Kecantikan')>Pemeriksaan Kulit & Estetika</option>
                                             @elseif($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')
                                                 <option value="tanda-vital" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')>Tanda Vital Pasien</option>
-                                                <option value="kolestrol" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')>Kolesterol Pasien</option>
+                                                <option value="kolestrol">Kolesterol Pasien</option>
                                                 <option value="pemeriksaan-fisik" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')>Pemeriksaan Fisik</option>
                                             @elseif($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Gigi')
                                                 <option value="tanda-vital" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Gigi')>Tanda Vital Pasien</option>
@@ -589,7 +626,7 @@
                                                 <option value="Gelisah atau bingung">Gelisah atau bingung</option>
                                                 <option value="Acute Confusional States">Acute Confusional States</option>
                                             </select>
-                                            @error('keluhan_utama') <span class="text-sm text-red-500">Mohon tentukan tingkat kesadaran pasien untuk melanjutkan pemeriksaan.</span> @enderror
+                                            @error('tingkat_kesadaran') <span class="text-sm text-red-500">Mohon tentukan tingkat kesadaran pasien untuk melanjutkan pemeriksaan.</span> @enderror
                                         </div>
                                         <!-- Tanda Vital -->
                                         <div x-show="selectedFormsObjective.includes('tanda-vital')" style="display: none">
@@ -610,7 +647,10 @@
                                     </div>
                                 </div>
                                 {{-- TABS ASSESSMENT --}}
-                                <input type="radio" name="my_tabs_3" class="tab bg-transparent text-base-content" aria-label="ASSESSMENT" style="background-image: none;"/>
+                                <input type="radio" name="my_tabs_3"
+                                    class="tab bg-transparent text-base-content {{ $assessmentHasError ? 'font-bold checked:!text-error' : '' }}"
+                                    aria-label="ASSESSMENT{{ $assessmentHasError ? ' ⚠' : '' }}"
+                                    style="background-image: none;"/>
                                 <div class="tab-content bg-base-100 border-base-300 p-2">
                                     {{-- ASSESSMENT --}}
                                     <div id="assessment" class="bg-base-200 shadow rounded-lg py-6 px-3 scroll-mt-16"
@@ -697,7 +737,10 @@
                                     </div>  
                                 </div>
                                 {{-- TABS PLAN --}}
-                                <input type="radio" name="my_tabs_3" class="tab bg-transparent text-base-content" aria-label="PLAN" style="background-image: none;"/>
+                                <input type="radio" name="my_tabs_3"
+                                    class="tab bg-transparent text-base-content {{ $planHasError ? 'font-bold checked:!text-error' : '' }}"
+                                    aria-label="PLAN{{ $planHasError ? ' ⚠' : '' }}"
+                                    style="background-image: none;" @checked($activeTab === 'plan')/>
                                 <div class="tab-content bg-base-100 border-base-300 p-2">
                                     {{-- PLAN --}}
                                     <div id="plan" class="bg-base-200 shadow rounded-lg py-6 px-3 scroll-mt-16"
@@ -716,7 +759,7 @@
                                                     <option value="obat-estetika" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Kecantikan')>Produk Estetika</option>
                                                 @elseif($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')
                                                     <option value="obat-non-racikan" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')>Obat Non Racikan</option>
-                                                    <option value="obat-racikan" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')>Obat Racikan</option>
+                                                    <option value="obat-racikan">Obat Racikan</option>
                                                     <option value="rencana-layanan" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Umum')>Rencana Tindakan Medis</option>
                                                 @elseif($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Gigi')
                                                     <option value="rencana-layanan" @selected($pasienTerdaftar?->poliklinik?->nama_poli == 'Poli Gigi')>Rencana Tindakan Medis</option>

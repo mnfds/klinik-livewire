@@ -33,8 +33,9 @@
                 
                 <div class="p-6 text-base-content space-y-4">
                     <div class="tabs tabs-lift">
-                        {{-- Tabel Antrian Masuk Dan Dipanggil --}}
-                        <label class="tab bg-transparent text-base-content gap-2 cursor-pointer">
+                        {{-- Tabel DAFTAR PASIEN KAJIAN DAN KONSUL KE DOKTER --}}
+                        {{-- TABEL PERAWAT DIMATIKAN KARENA DOKTER STANLEY MAU SKIP BAGIAN KAJIAN --}}
+                        {{-- <label class="tab bg-transparent text-base-content gap-2 cursor-pointer">
                             <input type="radio" name="my_tabs_3" class="tab bg-transparent text-base-content" aria-label="Pasien Terdaftar" checked="checked" style="background-image: none;" />
                             <span class="flex items-center gap-2">
                                 Pasien Terdaftar
@@ -57,10 +58,10 @@
                                     Anda tidak memiliki akses untuk melihat data ini.
                                 </div>
                             @endif
-                        </div>
+                        </div> --}}
                         
                         <label class="tab bg-transparent text-base-content gap-2 cursor-pointer">
-                            <input type="radio" name="my_tabs_3" class="tab bg-transparent text-base-content" aria-label="Pasien Menunggu Diperiksa" style="background-image: none;" />
+                            <input type="radio" name="my_tabs_3" class="tab bg-transparent text-base-content" checked="checked" aria-label="Pasien Menunggu Diperiksa" style="background-image: none;" />
                             <span class="flex items-center gap-2">
                                 Pasien Menunggu Diperiksa
                                 <div class="badge badge-sm badge-primary text-base-primary">{{ $jumlahPasienDiperiksa }}</div>
