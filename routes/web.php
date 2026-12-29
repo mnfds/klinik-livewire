@@ -125,7 +125,7 @@ Route::middleware(['auth'])->group(function () {
     $antrian->touch();
 
     return response()->json(['success' => true]);
-});
+    });
     // ====== ANTRIAN PASIEN ====== //
 
     // ====== PASIEN ====== //
